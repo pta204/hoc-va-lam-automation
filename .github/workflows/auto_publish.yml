@@ -1,0 +1,50 @@
+name: Hoc Va Lam Auto Publisher
+
+on:
+  schedule:
+    - cron: '0 13 * * *' # Chạy tự động lúc 20:00 tối (GMT+7) mỗi ngày
+  workflow_dispatch:     # Cho phép bấm chạy thủ công để test bất cứ lúc nào
+
+concurrency:
+  group: auto-publish-reel
+  cancel-in-progress: false
+
+jobs:
+  publish-content:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install FFmpeg & Python packages
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install --no-cache-dir -r requirements.txt
+
+      - name: Generate Video & Publish
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
+          FB_ACCESS_TOKEN: ${{ secrets.FB_ACCESS_TOKEN }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: python main.py
+
+      - name: Commit updated topics.json
+        run: |
+          git config --local user.email "bot@hocvalam.local"
+          git config --local user.name "HocVaLam Bot"
+          git add topics.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: mark topic as published"
+            git push
+          fi
