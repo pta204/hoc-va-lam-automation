@@ -38,7 +38,7 @@ def generate_content_package(topic: str) -> dict:
     - "ig_caption": Caption súc tích cho Instagram Reels kèm 8 hashtag chuyên ngành học tập & IT.
     """
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         contents=prompt,
         config=types.GenerateContentConfig(response_mime_type="application/json"),
     )
