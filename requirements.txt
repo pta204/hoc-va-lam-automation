@@ -1,7 +1,7 @@
 google-genai
 edge-tts
 gTTS
-moviepy
+moviepy==1.0.3
 Pillow
 cloudinary
 requests
