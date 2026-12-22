@@ -6,6 +6,7 @@ import textwrap
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import edge_tts
+from gtts import gTTS
 from google import genai
 from google.genai import types
 from moviepy.editor import VideoFileClip, AudioFileClip, ImageClip, CompositeVideoClip
@@ -33,9 +34,9 @@ def generate_content_package(topic: str) -> dict:
     Bạn là sinh viên ngành Kỹ thuật phần mềm xây dựng kênh 'Học và làm'.
     Chủ đề hôm nay: '{topic}'.
     Trả về một đối tượng JSON hợp lệ gồm đúng 3 trường:
-    - "voiceover_script": Đoạn văn bản 40-55 từ (khoảng 18-22 giây đọc) để chuyển thành giọng nói tiếng Việt. Văn phong chân thành, sâu lắng, truyền cảm hứng thực tế, không chứa emoji hay ký tự đặc biệt.
-    - "fb_caption": Bài viết ngắn chia sẻ giá trị sâu hơn cho Facebook Reels kèm lời kêu gọi bình luận và 4 hashtag.
-    - "ig_caption": Caption súc tích cho Instagram Reels kèm 8 hashtag chuyên ngành học tập & IT.
+- "voiceover_script": Đoạn văn bản 40-55 từ (khoảng 18-22 giây đọc) để chuyển thành giọng nói tiếng Việt. Văn phong chân thành, sâu lắng, truyền cảm hứng thực tế, không chứa emoji hay ký tự đặc biệt.
+- "fb_caption": Bài viết ngắn chia sẻ giá trị sâu hơn cho Facebook Reels kèm lời kêu gọi bình luận và 4 hashtag.
+- "ig_caption": Caption súc tích cho Instagram Reels kèm 8 hashtag chuyên ngành học tập & IT.
     """
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
@@ -46,8 +47,23 @@ def generate_content_package(topic: str) -> dict:
 
 
 async def _generate_tts(text: str, output_audio: str):
-    communicate = edge_tts.Communicate(text, VOICE, rate="+4%")
-    await communicate.save(output_audio)
+    """Tạo file giọng nói: ưu tiên edge-tts (tự thử lại 2 giọng), lỗi thì tự chuyển sang gTTS."""
+    voices = [VOICE, "vi-VN-HoaiMyNeural"]
+    for attempt in range(2):
+        voice = voices[attempt % len(voices)]
+        try:
+            communicate = edge_tts.Communicate(text, voice, rate="+4%")
+            await communicate.save(output_audio)
+            print(f"Đã tạo audio thành công bằng edge-tts ({voice}).")
+            return
+        except Exception as e:
+            print(f"edge-tts lỗi ({voice}): {e}. Đang thử lại...")
+            await asyncio.sleep(2)
+
+    print("Microsoft chặn edge-tts trên IP này, tự động chuyển sang dùng gTTS (Google)...")
+    tts = gTTS(text=text, lang="vi")
+    tts.save(output_audio)
+    print("Đã tạo audio thành công bằng gTTS!")
 
 
 def _create_subtitle_frame(text: str, width=1080, height=1920) -> np.ndarray:
