@@ -40,10 +40,12 @@ def generate_content_package(topic: str) -> dict:
 - "ig_caption": Caption súc tích cho Instagram Reels kèm 8 hashtag chuyên ngành học tập & IT.
     """
 
-    models = ["gemini-3.5-flash-lite", "gemini-2.5-flash"]
+   models = ["gemini-3.5-flash-lite"]
+    wait_times = [10, 20, 30, 45, 60]
     last_error = None
+
     for model_name in models:
-        for attempt in range(3):
+        for attempt, wait_sec in enumerate(wait_times, start=1):
             try:
                 response = client.models.generate_content(
                     model=model_name,
@@ -53,8 +55,8 @@ def generate_content_package(topic: str) -> dict:
                 return json.loads(response.text)
             except Exception as e:
                 last_error = e
-                print(f"Model {model_name} lần {attempt + 1} lỗi: {e}. Đợi 5 giây rồi thử lại...")
-                time.sleep(5)
+                print(f"Model {model_name} lần {attempt} lỗi: {e}. Đợi {wait_sec} giây rồi thử lại...")
+                time.sleep(wait_sec)
 
     raise RuntimeError(f"Không thể gọi Gemini sau nhiều lần thử: {last_error}")
 
