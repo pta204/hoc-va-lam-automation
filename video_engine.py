@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import random
 import asyncio
 import textwrap
@@ -38,12 +39,24 @@ def generate_content_package(topic: str) -> dict:
 - "fb_caption": Bài viết ngắn chia sẻ giá trị sâu hơn cho Facebook Reels kèm lời kêu gọi bình luận và 4 hashtag.
 - "ig_caption": Caption súc tích cho Instagram Reels kèm 8 hashtag chuyên ngành học tập & IT.
     """
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=prompt,
-        config=types.GenerateContentConfig(response_mime_type="application/json"),
-    )
-    return json.loads(response.text)
+
+    models = ["gemini-3.5-flash-lite", "gemini-2.5-flash"]
+    last_error = None
+    for model_name in models:
+        for attempt in range(3):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(response_mime_type="application/json"),
+                )
+                return json.loads(response.text)
+            except Exception as e:
+                last_error = e
+                print(f"Model {model_name} lần {attempt + 1} lỗi: {e}. Đợi 5 giây rồi thử lại...")
+                time.sleep(5)
+
+    raise RuntimeError(f"Không thể gọi Gemini sau nhiều lần thử: {last_error}")
 
 
 async def _generate_tts(text: str, output_audio: str):
